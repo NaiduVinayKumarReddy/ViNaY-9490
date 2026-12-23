@@ -1,0 +1,42 @@
+name: Generate Contribution Snake
+
+on:
+  schedule:
+    # Daily at 02:41 UTC (08:11 IST)
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-snake
+  cancel-in-progress: false
+
+jobs:
+  generate-snake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate snake SVGs (dark & light)
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            assets/snake-dark.svg?color_snake=#38bdf8&color_dots=#0f172a,#1e3a5f,#0284c7,#7c3aed,#a78bfa
+            assets/snake-light.svg?color_snake=#0284c7&color_dots=#e2e8f0,#bae6fd,#38bdf8,#a78bfa,#7c3aed
+
+      - name: Commit updated snake SVGs if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/snake-dark.svg assets/snake-light.svg
+          if git diff --cached --quiet; then
+            echo "No snake changes to commit."
+          else
+            git commit -m "chore: update contribution snake SVGs [skip ci]"
+            git push
+          fi
